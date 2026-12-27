@@ -30,7 +30,7 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Установить зависимости
-        run: python -m pip install --only-binary=:all: -r requirements.txt
+        run: python -m pip install -r requirements.txt
 
       - name: Проверить синтаксис
         run: python -m compileall -q gui.py database.py run_checks.py tests
