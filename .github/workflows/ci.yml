@@ -1,0 +1,52 @@
+name: Prices CI and delivery
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PostgreSQL and wxPython
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Подготовить Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Установить зависимости
+        run: python -m pip install --only-binary=:all: -r requirements.txt
+
+      - name: Проверить синтаксис
+        run: python -m compileall -q gui.py database.py run_checks.py tests
+
+      - name: Запустить приложение и тесты на временной базе
+        run: python run_checks.py
+
+      - name: Собрать архив проверенной версии
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: git archive --format=zip --prefix=meat-dairy-prices/ -o meat-dairy-prices.zip HEAD
+
+      - name: Сохранить архив для скачивания
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          path: meat-dairy-prices.zip
+          if-no-files-found: error
+          retention-days: 14
+          archive: false
