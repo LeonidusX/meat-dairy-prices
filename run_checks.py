@@ -91,6 +91,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--demo", action="store_true", help="Запуск с учебными данными")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="prices_") as folder:
-        run_checks(Path(folder), args.demo)
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        # На Windows Runner процесс PostgreSQL должен унаследовать доступ к папке.
+        tmp = Path(os.environ["RUNNER_TEMP"]) / ("prices_" + secrets.token_hex(8))
+        tmp.mkdir()
+        try:
+            run_checks(tmp, args.demo)
+        finally:
+            shutil.rmtree(tmp)
+    else:
+        with tempfile.TemporaryDirectory(prefix="prices_") as folder:
+            run_checks(Path(folder), args.demo)
     print("Временная база удалена.")
